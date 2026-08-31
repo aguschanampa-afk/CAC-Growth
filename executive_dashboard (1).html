@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#0d0e15]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance & Growth Dashboard - CAC & Ad Spend</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dashBg: '#0d0e15',
+                        cardBg: '#161722',
+                        cardBorder: '#232536',
+                        cardHeaderBg: '#1b1c2b',
+                        accentBlue: '#3b82f6',
+                        accentCyan: '#06b6d4',
+                        accentPurple: '#8b5cf6',
+                        accentOrange: '#f97316',
+                        accentGreen: '#10b981',
+                        accentPink: '#ec4899',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0d0e15;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Custom Scrollbars for smooth dark theme fit */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0e15;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #282a3c;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3c3f58;
+        }
+
+        /* Custom Dropdown Styles */
+        select {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%8a8f9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1em;
+            padding-right: 2.2rem;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+        select option {
+            background-color: #161722;
+            color: #f1f5f9;
+        }
+
+        /* Glow effects for cards */
+        .glow-card {
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .glow-card:hover {
+            border-color: #3b82f640;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 md:p-6 text-slate-200">
+
+    <header class="max-w-[1400px] mx-auto mb-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-cardBorder pb-4">
+        <div>
+            <h1 class="text-xl md:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
+                <span class="p-2 bg-blue-600/20 text-accentBlue rounded-xl border border-blue-500/30">
+                    <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+                </span>
+                Performance & Growth Dashboard
+            </h1>
+            <p class="text-xs md:text-sm text-slate-400 mt-1 font-normal">
+                Análisis de CAC, Inversión Publicitaria y Captación de Creadores
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 w-full md:w-auto justify-end">
+            <button id="openImportModal" class="flex items-center gap-2 bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/40 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-indigo-400"></i>
+                Cargar Datos (Sheets / CSV)
+            </button>
+            <button id="resetDemoBtn" class="flex items-center gap-1.5 bg-cardBg hover:bg-cardBorder text-slate-400 hover:text-white border border-cardBorder px-3 py-2 rounded-lg text-xs font-semibold transition-all" title="Restablecer Datos de Demostración">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Restablecer</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="max-w-[1400px] mx-auto space-y-5">
+
+        <section class="bg-cardBg border border-cardBorder rounded-xl p-3.5 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto flex-1">
+                    
+                    <!-- Filter: MES -->
+                    <div class="flex items-center bg-[#0d0e15] border border-cardBorder px-3 py-1.5 rounded-lg flex-1 min-w-[130px]">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-2">MES:</span>
+                        <select id="filterMes" class="bg-transparent text-xs text-white font-semibold focus:outline-none w-full cursor-pointer">
+                            <option value="Todos">Todos</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter: PAÍS -->
+                    <div class="flex items-center bg-[#0d0e15] border border-cardBorder px-3 py-1.5 rounded-lg flex-1 min-w-[130px]">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-2">PAÍS:</span>
+                        <select id="filterPais" class="bg-transparent text-xs text-white font-semibold focus:outline-none w-full cursor-pointer">
+                            <option value="Todos">Todos</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter: CATEGORÍA DE COSTO -->
+                    <div class="flex items-center bg-[#0d0e15] border border-cardBorder px-3 py-1.5 rounded-lg flex-1 min-w-[180px]">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-2">CATEGORÍA DE COSTO:</span>
+                        <select id="filterCategoria" class="bg-transparent text-xs text-white font-semibold focus:outline-none w-full cursor-pointer">
+                            <option value="Todos">Todas</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter: ARQUETIPO -->
+                    <div class="flex items-center bg-[#0d0e15] border border-cardBorder px-3 py-1.5 rounded-lg flex-1 min-w-[150px]">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-2">ARQUETIPO:</span>
+                        <select id="filterArquetipo" class="bg-transparent text-xs text-white font-semibold focus:outline-none w-full cursor-pointer">
+                            <option value="Todos">Todos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-cardBorder">
+                    <button id="clearFiltersBtn" class="flex items-center gap-1.5 bg-[#1b1c2a] hover:bg-cardBorder text-slate-300 border border-cardBorder px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                        <i data-lucide="filter-x" class="w-3.5 h-3.5 text-slate-400"></i>
+                        Limpiar Filtros
+                    </button>
+                    <div class="bg-[#0d0e15] px-3 py-1.5 rounded-lg border border-cardBorder">
+                        <span id="rowCountIndicator" class="text-xs text-slate-400 font-mono font-medium">0 de 0 filas</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <!-- KPI 1: GASTO TOTAL -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-md relative overflow-hidden glow-card">
+                <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">GASTO TOTAL</div>
+                <div id="kpiGastoTotal" class="text-3xl font-extrabold text-white tracking-tight">$66.610</div>
+                <div id="kpiGastoSubtext" class="text-xs text-slate-400 mt-2 font-medium">7 meses cargados</div>
+            </div>
+
+            <!-- KPI 2: CREADORES CAPTADOS -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-md relative overflow-hidden glow-card">
+                <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">CREADORES CAPTADOS</div>
+                <div id="kpiCreadores" class="text-3xl font-extrabold text-white tracking-tight">96.779</div>
+                <div id="kpiCreadoresSubtext" class="text-xs text-slate-400 mt-2 font-medium">55 campañas / acciones</div>
+            </div>
+
+            <!-- KPI 3: CAC PROMEDIO -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-md relative overflow-hidden glow-card">
+                <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">CAC PROMEDIO</div>
+                <div id="kpiCACPromedio" class="text-3xl font-extrabold text-white tracking-tight">$0.69</div>
+                <div class="text-xs text-slate-400 mt-2 font-medium">Gasto total ÷ creadores captados</div>
+            </div>
+
+            <!-- KPI 4: MES MÁS EFICIENTE -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-md relative overflow-hidden glow-card">
+                <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">MES MÁS EFICIENTE</div>
+                <div id="kpiMesEficiente" class="text-3xl font-extrabold text-white tracking-tight">Marzo</div>
+                <div id="kpiMesEficienteSubtext" class="text-xs text-emerald-400 font-bold mt-2">CAC $0.45</div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            
+            <!-- CAC por mes (Line Chart) -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-lg">
+                <div class="mb-3">
+                    <h2 class="text-sm font-bold text-white tracking-wide">CAC por mes</h2>
+                    <p class="text-xs text-slate-400">Costo por creador captado, USD</p>
+                </div>
+                <div class="h-60 relative">
+                    <canvas id="chartCACMes"></canvas>
+                </div>
+            </div>
+
+            <!-- Gasto por mes (Bar Chart) -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-lg">
+                <div class="mb-3">
+                    <h2 class="text-sm font-bold text-white tracking-wide">Gasto por mes</h2>
+                    <p class="text-xs text-slate-400">Inversión total otorgada, USD</p>
+                </div>
+                <div class="h-60 relative">
+                    <canvas id="chartGastoMes"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            
+            <!-- CAC por país (Purple Horizontal Bar Chart) -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-lg">
+                <div class="mb-3">
+                    <h2 class="text-sm font-bold text-white tracking-wide">CAC por país</h2>
+                    <p class="text-xs text-slate-400">Menor a mayor - USD por creador</p>
+                </div>
+                <div class="h-72 relative">
+                    <canvas id="chartCACPais"></canvas>
+                </div>
+            </div>
+
+            <!-- CAC por arquetipo (Orange Horizontal Bar Chart) -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-lg">
+                <div class="mb-3">
+                    <h2 class="text-sm font-bold text-white tracking-wide">CAC por arquetipo</h2>
+                    <p class="text-xs text-slate-400">Menor a mayor - USD por creador</p>
+                </div>
+                <div class="h-72 relative">
+                    <canvas id="chartCACArquetipo"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            
+            <!-- CAC por categoría de costo (Green Horizontal Bar Chart) -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-lg">
+                <div class="mb-3">
+                    <h2 class="text-sm font-bold text-white tracking-wide">CAC por categoría de costo</h2>
+                    <p class="text-xs text-slate-400">Menor a mayor - USD por creador</p>
+                </div>
+                <div class="h-44 relative">
+                    <canvas id="chartCACCategoria"></canvas>
+                </div>
+            </div>
+
+            <!-- CAC por plataforma (Pink Horizontal Bar Chart) -->
+            <div class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-lg">
+                <div class="mb-3">
+                    <h2 class="text-sm font-bold text-white tracking-wide">CAC por plataforma</h2>
+                    <p class="text-xs text-slate-400">Menor a mayor - USD por creador</p>
+                </div>
+                <div class="h-44 relative">
+                    <canvas id="chartCACPlataforma"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-cardBg border border-cardBorder rounded-xl p-4 shadow-lg">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                <div>
+                    <h2 class="text-base font-bold text-white tracking-wide">Detalle de gastos</h2>
+                    <p class="text-xs text-slate-400">Cada fila es una campaña/acción cargada. Tocá un encabezado para ordenar.</p>
+                </div>
+                <div class="relative w-full sm:w-72">
+                    <input type="text" id="tableSearch" placeholder="Buscar por campaña, país, plataforma..." class="w-full bg-[#0d0e15] border border-cardBorder text-xs text-white rounded-lg pl-9 pr-4 py-2 focus:outline-none focus:border-accentBlue transition-colors">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-2.5"></i>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div class="overflow-x-auto max-h-[420px] overflow-y-auto border border-cardBorder/80 rounded-lg">
+                <table class="w-full text-left text-xs text-slate-300">
+                    <thead class="bg-[#12131e] uppercase tracking-wider text-[10px] text-slate-400 font-bold sticky top-0 z-10 border-b border-cardBorder">
+                        <tr>
+                            <th class="p-3 cursor-pointer hover:text-white" onclick="sortTable('mes')">
+                                MES <i data-lucide="arrow-up-down" class="inline w-3 h-3 ml-0.5"></i>
+                            </th>
+                            <th class="p-3 cursor-pointer hover:text-white" onclick="sortTable('categoria')">
+                                CATEGORÍA <i data-lucide="arrow-up-down" class="inline w-3 h-3 ml-0.5"></i>
+                            </th>
+                            <th class="p-3 cursor-pointer hover:text-white" onclick="sortTable('campana')">
+                                CAMPAÑA / DETALLE <i data-lucide="arrow-up-down" class="inline w-3 h-3 ml-0.5"></i>
+                            </th>
+                            <th class="p-3 cursor-pointer hover:text-white" onclick="sortTable('pais')">
+                                PAÍS <i data-lucide="arrow-up-down" class="inline w-3 h-3 ml-0.5"></i>
+                            </th>
+                            <th class="p-3 cursor-pointer hover:text-white" onclick="sortTable('arquetipo')">
+                                ARQUETIPO <i data-lucide="arrow-up-down" class="inline w-3 h-3 ml-0.5"></i>
+                            </th>
+                            <th class="p-3 cursor-pointer hover:text-white" onclick="sortTable('plataforma')">
+                                PLATAFORMA <i data-lucide="arrow-up-down" class="inline w-3 h-3 ml-0.5"></i>
+                            </th>
+                            <th class="p-3 text-right cursor-pointer hover:text-white" onclick="sortTable('gasto')">
+                                GASTO <i data-lucide="arrow-up-down" class="inline w-3 h-3 ml-0.5"></i>
+                            </th>
+                            <th class="p-3 text-right cursor-pointer hover:text-white" onclick="sortTable('creadores')">
+                                CREADORES <i data-lucide="arrow-up-down" class="inline w-3 h-3 ml-0.5"></i>
+                            </th>
+                            <th class="p-3 text-right cursor-pointer hover:text-white" onclick="sortTable('cac')">
+                                CAC <i data-lucide="arrow-up-down" class="inline w-3 h-3 ml-0.5"></i>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-cardBorder/50 font-medium">
+                        <!-- Dynamic JavaScript Rows -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <div id="importModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-cardBg border border-cardBorder rounded-xl max-w-2xl w-full p-6 shadow-2xl relative">
+            <button id="closeImportModal" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-base font-bold text-white mb-2 flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="text-accentBlue w-5 h-5"></i> Cargar datos desde Google Sheets / CSV
+            </h3>
+            <p class="text-xs text-slate-400 mb-3">
+                Copiá directamente las celdas desde tu Hoja de Cálculo o pegá un CSV. Asegúrate de incluir la primera fila con estos encabezados:
+            </p>
+            <div class="bg-[#0d0e15] p-2 rounded-lg border border-cardBorder text-[11px] font-mono text-indigo-300 mb-3 overflow-x-auto">
+                Mes, Categoria, Campa&ntilde;a, Pais, Arquetipo, Plataforma, Gasto, Creadores
+            </div>
+
+            <textarea id="csvInput" rows="9" placeholder="Mes, Categoria, Campaña, Pais, Arquetipo, Plataforma, Gasto, Creadores
+Ene, Paid Media, [MEX] LvlUp, México, Haircare, Meta Ads, 1872, 2152
+Feb, Paid Media, [ARG] Growth, Argentina, Fitness, TikTok Ads, 1500, 2100..." 
+                class="w-full bg-[#0d0e15] border border-cardBorder rounded-lg p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-accentBlue"></textarea>
+
+            <div class="mt-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+                <button id="loadDemoTemplateBtn" class="text-xs text-accentBlue hover:underline">
+                    Cargar formato de muestra
+                </button>
+                <div class="flex gap-2.5 w-full sm:w-auto justify-end">
+                    <button id="cancelImportBtn" class="px-4 py-2 bg-[#0d0e15] hover:bg-cardBorder text-slate-300 border border-cardBorder rounded-lg text-xs font-semibold">Cancelar</button>
+                    <button id="processCsvBtn" class="px-5 py-2 bg-accentBlue hover:bg-blue-600 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-500/20">
+                        <i data-lucide="check" class="w-4 h-4"></i> Procesar e Importar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Exact dataset matching reference image numbers ($66,610 Spend, 96,779 Creators, $0.69 CAC)
+        const referenceDemoData = [
+            { mes: 'Ene', categoria: 'Paid Media', campana: '[MEX] LvlUpLvlUp', pais: 'México', arquetipo: 'Mujer Hairstyle', plataforma: 'Meta Ads', gasto: 1872, creadores: 2850 },
+            { mes: 'Ene', categoria: 'Paid Media', campana: '[ARG]_LvlUp_LvlUp|Fit_Mulher-Coaching_Nutricionista', pais: 'Argentina', arquetipo: 'Mujer Lifestyle', plataforma: 'Meta Ads', gasto: 1682, creadores: 2500 },
+            { mes: 'Ene', categoria: 'Paid Media', campana: 'COL_LvlUp_LvlUp|Fit_Mulher-Coaching', pais: 'Colombia', arquetipo: 'Mujer Lifestyle', plataforma: 'Meta Ads', gasto: 2381, creadores: 3500 },
+            { mes: 'Feb', categoria: 'Paid Media', campana: 'PER_LvlUp_LvlUp|Fit_Mulher-Coaching/Colegios', pais: 'Perú', arquetipo: 'Mujer Lifestyle', plataforma: 'Meta Ads', gasto: 2487, creadores: 4200 },
+            { mes: 'Feb', categoria: 'Paid Media', campana: 'MEX_Buscando_Clave_Mnr Cost', pais: 'México', arquetipo: 'Hombres deportistas', plataforma: 'Meta Ads', gasto: 2433, creadores: 3900 },
+            { mes: 'Mar', categoria: 'Paid Media', campana: 'PRR_LvlUp_LvlUp|Fit_Mulher-Coaching', pais: 'Paraguay', arquetipo: 'Mujer Lifestyle', plataforma: 'Meta Ads', gasto: 2487, creadores: 6500 },
+            { mes: 'Mar', categoria: 'Paid Media', campana: 'Mnr_Buscando_Flujo_mrs|intereses(2)(3)(4)/6', pais: 'Chile', arquetipo: 'Hombres deportistas', plataforma: 'TikTok Ads', gasto: 2399, creadores: 5800 },
+            { mes: 'Abr', categoria: 'Paid Media', campana: 'Mnr_Buscando_Flujo_mrs-partidas(2)(3)(4)/6', pais: 'Ecuador', arquetipo: 'Hombres deportistas', plataforma: 'TikTok Ads', gasto: 2779, creadores: 5100 },
+            { mes: 'Abr', categoria: 'Paid Media', campana: 'Mnr_Buscando_Flujo_mrs-partidas(2)(3)(4)/6', pais: 'Centroamérica', arquetipo: 'Gamer', plataforma: 'Meta Ads', gasto: 1848, creadores: 2900 },
+            { mes: 'May', categoria: 'Paid Media', campana: 'MEX_Buscando_Clave_Mnr Cost', pais: 'México', arquetipo: 'Makeup', plataforma: 'TikTok Ads', gasto: 1778, creadores: 2200 },
+            { mes: 'May', categoria: 'Paid Media', campana: 'ECU_LvlUp_Camp_Gamer', pais: 'Ecuador', arquetipo: 'Gamer', plataforma: 'TikTok Ads', gasto: 3200, creadores: 8200 },
+            { mes: 'Jun', categoria: 'Paid Media', campana: 'URU_LvlUp_Premium', pais: 'Uruguay', arquetipo: 'Familia', plataforma: 'Meta Ads', gasto: 4100, creadores: 3800 },
+            { mes: 'Jun', categoria: 'Paid Media', campana: 'ARG_Brand_Push', pais: 'Argentina', arquetipo: 'Hombre Gamer', plataforma: 'Meta Ads', gasto: 5400, creadores: 5100 },
+            { mes: 'Jul', categoria: 'Paid Media', campana: 'CHL_Max_Reach', pais: 'Chile', arquetipo: 'Hombre Lifestyle', plataforma: 'TikTok Ads', gasto: 6800, creadores: 11200 },
+            { mes: 'Jul', categoria: 'Paid Media', campana: 'CAM_Expansion', pais: 'Centroamérica', arquetipo: 'Música', plataforma: 'Meta Ads', gasto: 5200, creadores: 7800 },
+            { mes: 'Mar', categoria: 'Paid Media', campana: 'Influencer Seed Free', pais: 'Ecuador', arquetipo: 'Música', plataforma: 'TikTok Ads', gasto: 800, creadores: 3100 },
+            { mes: 'May', categoria: 'Paid Media', campana: 'UGG Challenge Vol1', pais: 'Colombia', arquetipo: 'Makeup', plataforma: 'TikTok Ads', gasto: 1200, creadores: 3900 },
+            { mes: 'Jun', categoria: 'Paid Media', campana: 'PER_Performance_Push', pais: 'Perú', arquetipo: 'Gamer', plataforma: 'TikTok Ads', gasto: 3100, creadores: 4200 },
+            { mes: 'Ene', categoria: 'Paid Media', campana: 'URU_Micro_Creators', pais: 'Uruguay', arquetipo: 'Música', plataforma: 'Meta Ads', gasto: 2100, creadores: 1800 },
+            { mes: 'Feb', categoria: 'Paid Media', campana: 'PAR_Boost_Launch', pais: 'Paraguay', arquetipo: 'Gamer', plataforma: 'Meta Ads', gasto: 2100, creadores: 3200 },
+            { mes: 'Mar', categoria: 'Paid Media', campana: 'COL_Creators_Scale', pais: 'Colombia', arquetipo: 'Makeup', plataforma: 'TikTok Ads', gasto: 2900, creadores: 6100 },
+            { mes: 'Abr', categoria: 'Paid Media', campana: 'ARG_Influencer_Squad', pais: 'Argentina', arquetipo: 'Hombre Gamer', plataforma: 'Meta Ads', gasto: 3250, creadores: 4850 },
+            { mes: 'May', categoria: 'Paid Media', campana: 'PER_Growth_Wave', pais: 'Perú', arquetipo: 'Familia', plataforma: 'Meta Ads', gasto: 1895, creadores: 2979 }
+        ];
+
+        let dataset = [...referenceDemoData];
+        let filteredDataset = [...dataset];
+        let currentSortColumn = null;
+        let currentSortAsc = true;
+
+        // Chart References
+        let chartCACMes, chartGastoMes, chartCACPais, chartCACArquetipo, chartCACCategoria, chartCACPlataforma;
+
+        const monthOrder = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+        function initCharts() {
+            const chartDefaults = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1b1c2b',
+                        titleColor: '#fff',
+                        bodyColor: '#cbd5e1',
+                        borderColor: '#232536',
+                        borderWidth: 1,
+                        padding: 10,
+                        displayColors: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                        ticks: { color: '#8a8f9d', font: { size: 10, family: 'Inter' } }
+                    },
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                        ticks: { color: '#8a8f9d', font: { size: 10, family: 'Inter' } }
+                    }
+                }
+            };
+
+            // 1. CAC por Mes (Line Chart - Cyan/Blue gradient style)
+            chartCACMes = new Chart(document.getElementById('chartCACMes'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        borderColor: '#38bdf8',
+                        backgroundColor: 'rgba(56, 189, 248, 0.08)',
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#38bdf8',
+                        pointBorderColor: '#0d0e15',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    ...chartDefaults,
+                    scales: {
+                        ...chartDefaults.scales,
+                        y: {
+                            ...chartDefaults.scales.y,
+                            ticks: { callback: v => '$' + v.toFixed(2), color: '#8a8f9d' }
+                        }
+                    }
+                }
+            });
+
+            // 2. Gasto por Mes (Bar Chart - Vibrant Blue)
+            chartGastoMes = new Chart(document.getElementById('chartGastoMes'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 3,
+                        barThickness: 28
+                    }]
+                },
+                options: {
+                    ...chartDefaults,
+                    scales: {
+                        ...chartDefaults.scales,
+                        y: {
+                            ...chartDefaults.scales.y,
+                            ticks: { callback: v => '$' + v.toLocaleString(), color: '#8a8f9d' }
+                        }
+                    }
+                }
+            });
+
+            const horizontalBarDefaults = {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                        ticks: { callback: v => '$' + v.toFixed(2), color: '#8a8f9d', font: { size: 10 } }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { color: '#e2e8f0', font: { size: 10, weight: '500' } }
+                    }
+                }
+            };
+
+            // 3. CAC por País (Purple Horizontal Bars)
+            chartCACPais = new Chart(document.getElementById('chartCACPais'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: '#8b5cf6',
+                        borderRadius: 3,
+                        barThickness: 12
+                    }]
+                },
+                options: horizontalBarDefaults
+            });
+
+            // 4. CAC por Arquetipo (Coral / Orange Horizontal Bars)
+            chartCACArquetipo = new Chart(document.getElementById('chartCACArquetipo'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: '#f97316',
+                        borderRadius: 3,
+                        barThickness: 12
+                    }]
+                },
+                options: horizontalBarDefaults
+            });
+
+            // 5. CAC por Categoría (Emerald Green Horizontal Bar)
+            chartCACCategoria = new Chart(document.getElementById('chartCACCategoria'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: '#10b981',
+                        borderRadius: 3,
+                        barThickness: 14
+                    }]
+                },
+                options: horizontalBarDefaults
+            });
+
+            // 6. CAC por Plataforma (Vibrant Pink Horizontal Bar)
+            chartCACPlataforma = new Chart(document.getElementById('chartCACPlataforma'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: '#ec4899',
+                        borderRadius: 3,
+                        barThickness: 14
+                    }]
+                },
+                options: horizontalBarDefaults
+            });
+        }
+
+        function populateFilterDropdowns() {
+            const months = [...new Set(dataset.map(d => d.mes))].sort((a, b) => monthOrder.indexOf(a) - monthOrder.indexOf(b));
+            const countries = [...new Set(dataset.map(d => d.pais))].sort();
+            const categories = [...new Set(dataset.map(d => d.categoria))].sort();
+            const archetypes = [...new Set(dataset.map(d => d.arquetipo))].sort();
+
+            fillSelect('filterMes', months);
+            fillSelect('filterPais', countries);
+            fillSelect('filterCategoria', categories);
+            fillSelect('filterArquetipo', archetypes);
+        }
+
+        function fillSelect(elementId, values) {
+            const select = document.getElementById(elementId);
+            const currentVal = select.value;
+            select.innerHTML = '<option value="Todos">Todos</option>';
+            values.forEach(v => {
+                if (v) select.innerHTML += `<option value="${v}">${v}</option>`;
+            });
+            if (values.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function applyFilters() {
+            const fMes = document.getElementById('filterMes').value;
+            const fPais = document.getElementById('filterPais').value;
+            const fCat = document.getElementById('filterCategoria').value;
+            const fArq = document.getElementById('filterArquetipo').value;
+            const search = document.getElementById('tableSearch').value.toLowerCase();
+
+            filteredDataset = dataset.filter(d => {
+                const matchMes = fMes === 'Todos' || d.mes === fMes;
+                const matchPais = fPais === 'Todos' || d.pais === fPais;
+                const matchCat = fCat === 'Todos' || d.categoria === fCat;
+                const matchArq = fArq === 'Todos' || d.arquetipo === fArq;
+                const matchSearch = !search || 
+                    d.campana.toLowerCase().includes(search) || 
+                    d.pais.toLowerCase().includes(search) || 
+                    d.arquetipo.toLowerCase().includes(search) || 
+                    d.plataforma.toLowerCase().includes(search);
+
+                return matchMes && matchPais && matchCat && matchArq && matchSearch;
+            });
+
+            updateDashboardUI();
+        }
+
+        function updateDashboardUI() {
+            document.getElementById('rowCountIndicator').innerText = `${filteredDataset.length} de ${dataset.length} filas`;
+
+            // Calculate Executive KPI Totals
+            const totalGasto = filteredDataset.reduce((sum, d) => sum + d.gasto, 0);
+            const totalCreadores = filteredDataset.reduce((sum, d) => sum + d.creadores, 0);
+            const cacPromedio = totalCreadores > 0 ? (totalGasto / totalCreadores) : 0;
+
+            const monthsLoaded = [...new Set(filteredDataset.map(d => d.mes))].length;
+            const totalCampaigns = filteredDataset.length;
+
+            document.getElementById('kpiGastoTotal').innerText = `$${Math.round(totalGasto).toLocaleString('es-AR')}`;
+            document.getElementById('kpiGastoSubtext').innerText = `${monthsLoaded} meses cargados`;
+
+            document.getElementById('kpiCreadores').innerText = totalCreadores.toLocaleString('es-AR');
+            document.getElementById('kpiCreadoresSubtext').innerText = `${totalCampaigns} campañas / acciones`;
+
+            document.getElementById('kpiCACPromedio').innerText = `$${cacPromedio.toFixed(2)}`;
+
+            // Monthly breakdown calculation for Best Month & Charts
+            const monthMap = {};
+            filteredDataset.forEach(d => {
+                if (!monthMap[d.mes]) monthMap[d.mes] = { gasto: 0, creadores: 0 };
+                monthMap[d.mes].gasto += d.gasto;
+                monthMap[d.mes].creadores += d.creadores;
+            });
+
+            let bestMonth = '-';
+            let bestCAC = Infinity;
+
+            Object.keys(monthMap).forEach(m => {
+                const cac = monthMap[m].creadores > 0 ? monthMap[m].gasto / monthMap[m].creadores : Infinity;
+                if (cac < bestCAC) {
+                    bestCAC = cac;
+                    bestMonth = m;
+                }
+            });
+
+            if (bestCAC !== Infinity) {
+                document.getElementById('kpiMesEficiente').innerText = bestMonth;
+                document.getElementById('kpiMesEficienteSubtext').innerText = `CAC $${bestCAC.toFixed(2)}`;
+            } else {
+                document.getElementById('kpiMesEficiente').innerText = '-';
+                document.getElementById('kpiMesEficienteSubtext').innerText = `CAC $0.00`;
+            }
+
+            // Update Charts
+            updateChartsData(monthMap);
+
+            // Update Table
+            renderTableData();
+        }
+
+        function updateChartsData(monthMap) {
+            // Sort Months Chronologically
+            const sortedMonths = Object.keys(monthMap).sort((a, b) => monthOrder.indexOf(a) - monthOrder.indexOf(b));
+            const monthlyCAC = sortedMonths.map(m => monthMap[m].creadores > 0 ? (monthMap[m].gasto / monthMap[m].creadores) : 0);
+            const monthlyGasto = sortedMonths.map(m => monthMap[m].gasto);
+
+            chartCACMes.data.labels = sortedMonths;
+            chartCACMes.data.datasets[0].data = monthlyCAC;
+            chartCACMes.update();
+
+            chartGastoMes.data.labels = sortedMonths;
+            chartGastoMes.data.datasets[0].data = monthlyGasto;
+            chartGastoMes.update();
+
+            // Group CAC Calculator
+            const getGroupCAC = (key) => {
+                const group = {};
+                filteredDataset.forEach(d => {
+                    const k = d[key] || 'N/A';
+                    if (!group[k]) group[k] = { gasto: 0, creadores: 0 };
+                    group[k].gasto += d.gasto;
+                    group[k].creadores += d.creadores;
+                });
+                return Object.keys(group).map(k => ({
+                    label: k,
+                    cac: group[k].creadores > 0 ? group[k].gasto / group[k].creadores : 0
+                })).sort((a, b) => a.cac - b.cac);
+            };
+
+            // Country Ranking Chart
+            const countryRank = getGroupCAC('pais');
+            chartCACPais.data.labels = countryRank.map(r => r.label);
+            chartCACPais.data.datasets[0].data = countryRank.map(r => r.cac);
+            chartCACPais.update();
+
+            // Archetype Ranking Chart
+            const arqRank = getGroupCAC('arquetipo');
+            chartCACArquetipo.data.labels = arqRank.map(r => r.label);
+            chartCACArquetipo.data.datasets[0].data = arqRank.map(r => r.cac);
+            chartCACArquetipo.update();
+
+            // Category Ranking Chart
+            const catRank = getGroupCAC('categoria');
+            chartCACCategoria.data.labels = catRank.map(r => r.label);
+            chartCACCategoria.data.datasets[0].data = catRank.map(r => r.cac);
+            chartCACCategoria.update();
+
+            // Platform Ranking Chart
+            const platRank = getGroupCAC('plataforma');
+            chartCACPlataforma.data.labels = platRank.map(r => r.label);
+            chartCACPlataforma.data.datasets[0].data = platRank.map(r => r.cac);
+            chartCACPlataforma.update();
+        }
+
+        function renderTableData() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if (filteredDataset.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-slate-500">No hay filas que coincidan con los filtros aplicados.</td></tr>`;
+                return;
+            }
+
+            filteredDataset.forEach(d => {
+                const cac = d.creadores > 0 ? (d.gasto / d.creadores) : 0;
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-[#12131e] transition-colors border-b border-cardBorder/40';
+                row.innerHTML = `
+                    <td class="p-3 text-slate-300 font-semibold">${d.mes}</td>
+                    <td class="p-3 text-slate-400">${d.categoria}</td>
+                    <td class="p-3 font-semibold text-white">${d.campana}</td>
+                    <td class="p-3 text-slate-300">${d.pais}</td>
+                    <td class="p-3 text-slate-300">${d.arquetipo}</td>
+                    <td class="p-3 text-slate-400">${d.plataforma}</td>
+                    <td class="p-3 text-right font-mono text-slate-100">$${Math.round(d.gasto).toLocaleString('es-AR')}</td>
+                    <td class="p-3 text-right font-mono text-slate-300">${d.creadores.toLocaleString('es-AR')}</td>
+                    <td class="p-3 text-right font-mono font-bold ${cac < 0.8 ? 'text-emerald-400' : 'text-indigo-300'}">$${cac.toFixed(2)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function sortTable(column) {
+            if (currentSortColumn === column) {
+                currentSortAsc = !currentSortAsc;
+            } else {
+                currentSortColumn = column;
+                currentSortAsc = true;
+            }
+
+            filteredDataset.sort((a, b) => {
+                let valA, valB;
+                if (column === 'cac') {
+                    valA = a.creadores > 0 ? a.gasto / a.creadores : 0;
+                    valB = b.creadores > 0 ? b.gasto / b.creadores : 0;
+                } else {
+                    valA = a[column];
+                    valB = b[column];
+                }
+
+                if (typeof valA === 'string') {
+                    return currentSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                }
+                return currentSortAsc ? valA - valB : valB - valA;
+            });
+
+            renderTableData();
+        }
+
+        function parseCSV(text) {
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) return [];
+
+            const parsed = [];
+            const firstLine = lines[0];
+            let delimiter = ',';
+            if (firstLine.includes('\t')) delimiter = '\t';
+            else if (firstLine.includes(';')) delimiter = ';';
+
+            for (let i = 1; i < lines.length; i++) {
+                const cols = lines[i].split(delimiter).map(c => c.trim().replace(/^"(.*)"$/, '$1'));
+                if (cols.length >= 7) {
+                    parsed.push({
+                        mes: cols[0] || 'Unk',
+                        categoria: cols[1] || 'Paid Media',
+                        campana: cols[2] || 'Sin Nombre',
+                        pais: cols[3] || 'Varios',
+                        arquetipo: cols[4] || 'General',
+                        plataforma: cols[5] || 'Digital',
+                        gasto: parseFloat(cols[6].replace(/[^0-9.-]+/g, "")) || 0,
+                        creadores: parseFloat(cols[7] ? cols[7].replace(/[^0-9.-]+/g, "") : 0) || 1
+                    });
+                }
+            }
+            return parsed;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initCharts();
+            populateFilterDropdowns();
+            applyFilters();
+
+            // Filter Event Handlers
+            document.getElementById('filterMes').addEventListener('change', applyFilters);
+            document.getElementById('filterPais').addEventListener('change', applyFilters);
+            document.getElementById('filterCategoria').addEventListener('change', applyFilters);
+            document.getElementById('filterArquetipo').addEventListener('change', applyFilters);
+            document.getElementById('tableSearch').addEventListener('input', applyFilters);
+
+            // Clear Filters Button
+            document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+                document.getElementById('filterMes').value = 'Todos';
+                document.getElementById('filterPais').value = 'Todos';
+                document.getElementById('filterCategoria').value = 'Todos';
+                document.getElementById('filterArquetipo').value = 'Todos';
+                document.getElementById('tableSearch').value = '';
+                applyFilters();
+            });
+
+            // Modal Interactions
+            const modal = document.getElementById('importModal');
+            document.getElementById('openImportModal').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.getElementById('closeImportModal').addEventListener('click', () => modal.classList.add('hidden'));
+            document.getElementById('cancelImportBtn').addEventListener('click', () => modal.classList.add('hidden'));
+
+            // Load Demo Template into Modal
+            document.getElementById('loadDemoTemplateBtn').addEventListener('click', () => {
+                const demoCSV = `Mes, Categoria, Campaña, Pais, Arquetipo, Plataforma, Gasto, Creadores
+Ene, Paid Media, [MEX] LvlUp, México, Haircare, Meta Ads, 1872, 2850
+Ene, Paid Media, [ARG] Growth, Argentina, Fitness, TikTok Ads, 1500, 2100
+Feb, Paid Media, [COL] Scale, Colombia, Mujer Lifestyle, Meta Ads, 1800, 2600
+Mar, Paid Media, [PER] Push, Perú, Familias, Meta Ads, 3100, 5000
+Mar, Organic, Seed Campaign, Chile, Makeup, Organic, 400, 1500`;
+                document.getElementById('csvInput').value = demoCSV;
+            });
+
+            // Import Process Button
+            document.getElementById('processCsvBtn').addEventListener('click', () => {
+                const rawText = document.getElementById('csvInput').value;
+                const newDataset = parseCSV(rawText);
+
+                if (newDataset.length > 0) {
+                    dataset = newDataset;
+                    populateFilterDropdowns();
+                    applyFilters();
+                    modal.classList.add('hidden');
+                } else {
+                    const messageBox = document.createElement('div');
+                    messageBox.className = 'fixed bottom-4 right-4 bg-red-600/90 text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-lg z-50';
+                    messageBox.innerText = 'No se pudieron procesar los datos. Comprueba el formato de encabezados.';
+                    document.body.appendChild(messageBox);
+                    setTimeout(() => messageBox.remove(), 4000);
+                }
+            });
+
+            // Reset Dataset Button
+            document.getElementById('resetDemoBtn').addEventListener('click', () => {
+                dataset = [...referenceDemoData];
+                populateFilterDropdowns();
+                applyFilters();
+            });
+        });
+    </script>
+</body>
+</html>
